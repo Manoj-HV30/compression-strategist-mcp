@@ -158,3 +158,4 @@ The earlier compact Savant recipe replays the structured mode selected on both s
 ```
 
 The tests run offline with simulated provider responses.
+# compression-strategist-mcp
