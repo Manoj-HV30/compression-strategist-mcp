@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "compression-strategist"
+version = "0.1.0"
+description = "Scoped, lossless cross-file compression strategy tools for MCP agents"
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.25,<2", "zstandard>=0.23,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+compression-strategist = "strategist.server:main"
+
+[tool.setuptools.packages.find]
+include = ["strategist*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+strategist = ["data/*.json"]

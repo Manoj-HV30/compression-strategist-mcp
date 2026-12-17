@@ -1,0 +1,1271 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "id": "hot",
+      "when": "Frequently restored objects, staging or frequent scans",
+      "codecs": [
+        "raw",
+        "lz4",
+        "zstd-1",
+        "zstd-3"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Discard candidates over the measured restore budget. Small CLI times include process startup.",
+      "refs": [
+        "LZ4",
+        "ZSTD"
+      ]
+    },
+    {
+      "id": "balanced",
+      "when": "Unknown workloads and the default control group",
+      "codecs": [
+        "raw",
+        "lz4",
+        "gzip",
+        "zstd-3",
+        "zstd-9",
+        "zstd-19",
+        "brotli-5",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Use this untransformed comparison on each family before choosing specialist profiles.",
+      "refs": [
+        "SELECT",
+        "ZSTD",
+        "DEFLATE",
+        "BROTLI",
+        "XZ",
+        "LZ4"
+      ]
+    },
+    {
+      "id": "cold",
+      "when": "Long retention, infrequent full reads, sufficient compressor memory",
+      "codecs": [
+        "raw",
+        "zstd-19",
+        "brotli-11",
+        "bzip2",
+        "xz-6",
+        "xz-9"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Benchmark xz-9 and Brotli 11 on small shards first. Enforce a memory and recovery time budget.",
+      "refs": [
+        "XZ",
+        "BWT",
+        "BROTLI",
+        "ZSTD"
+      ]
+    },
+    {
+      "id": "opaque",
+      "when": "Existing archives, encrypted files, precompressed audio, video or high entropy bytes",
+      "codecs": [
+        "raw",
+        "lz4",
+        "zstd-1",
+        "zstd-9"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Raw still includes manifest and dedup. If the original file alone is cheaper and no grouping is needed, leave it alone.",
+      "refs": [
+        "SELECT",
+        "ZSTD"
+      ]
+    },
+    {
+      "id": "web",
+      "when": "HTML, CSS, SVG, JavaScript or serialized API responses",
+      "codecs": [
+        "raw",
+        "gzip",
+        "brotli-5",
+        "brotli-11",
+        "zstd-3",
+        "zstd-19"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "extension"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Archive size differs from HTTP wire size. Only use client-supported encodings for live delivery.",
+      "refs": [
+        "DEFLATE",
+        "BROTLI",
+        "ZSTD"
+      ]
+    },
+    {
+      "id": "prose",
+      "when": "Plain research text, Markdown, TeX, bibliographies and XML",
+      "codecs": [
+        "raw",
+        "bzip2",
+        "brotli-5",
+        "brotli-11",
+        "zstd-19",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path",
+        "extension"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Separate source text from PDF and raster assets. Keep whitespace, encoding and line breaks.",
+      "refs": [
+        "BWT",
+        "BROTLI",
+        "PPC",
+        "XZ"
+      ]
+    },
+    {
+      "id": "repo",
+      "when": "Many small source files, generated code and vendor trees",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-19",
+        "brotli-5",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path",
+        "extension",
+        "size"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Orders change the solid stream. Compare identical file sets, including the manifest. Archive a clean export without symlinks.",
+      "refs": [
+        "LZ",
+        "MC",
+        "PPC",
+        "SOLID"
+      ]
+    },
+    {
+      "id": "logs",
+      "when": "Mixed human text and dense ASCII numbers such as timestamps, counters or status codes",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-9",
+        "zstd-19",
+        "bzip2"
+      ],
+      "transforms": [
+        "identity",
+        "numeric-split"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Span lengths are part of the archive. Numeric splitting preserves spelling but adds overhead on many short tokens.",
+      "refs": [
+        "LOGZIP",
+        "LOGRED",
+        "CLP"
+      ]
+    },
+    {
+      "id": "csv",
+      "when": "Unquoted rectangular comma files with LF or CRLF",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-19",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity",
+        "csv-columns",
+        "numeric-split"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Use only with actual comma files. A pipe-delimited file may appear as one column. Quoted CSV and ragged rows require another parser.",
+      "refs": [
+        "PARQUET",
+        "BTR"
+      ]
+    },
+    {
+      "id": "records",
+      "when": "JSONL, pipe-delimited exports and numeric text outside simple CSV",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-19",
+        "brotli-5",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity",
+        "numeric-split"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "The splitter separates original numeric lexemes, not keys or schema. Look for gains over identity before adding field parsing.",
+      "refs": [
+        "XMILL",
+        "LOGRED"
+      ]
+    },
+    {
+      "id": "int32",
+      "when": "Little-endian counters, IDs or 32-bit integer samples aligned at byte zero",
+      "codecs": [
+        "raw",
+        "lz4",
+        "zstd-3",
+        "zstd-19"
+      ],
+      "transforms": [
+        "identity",
+        "shuffle32",
+        "delta32"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Delta includes byte shuffling. Headers and interleaving can destroy adjacency. Measure inverse CPU.",
+      "refs": [
+        "PARQUET",
+        "SIMD",
+        "BIT"
+      ]
+    },
+    {
+      "id": "int64",
+      "when": "Little-endian timestamps, offsets and 64-bit counters",
+      "codecs": [
+        "raw",
+        "lz4",
+        "zstd-3",
+        "zstd-19"
+      ],
+      "transforms": [
+        "identity",
+        "shuffle64",
+        "delta64"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Delta uses modular subtraction of adjacent words and byte shuffling. This is a first-order predictor.",
+      "refs": [
+        "PARQUET",
+        "GOR"
+      ]
+    },
+    {
+      "id": "float32",
+      "when": "Raw float32 arrays or packed four-byte fields with repeated high bytes",
+      "codecs": [
+        "raw",
+        "lz4",
+        "zstd-3",
+        "zstd-19"
+      ],
+      "transforms": [
+        "identity",
+        "shuffle32"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Operate on bit patterns to preserve NaNs and signed zero. A tensor container header may shift alignment.",
+      "refs": [
+        "PARQUET",
+        "BIT"
+      ]
+    },
+    {
+      "id": "float64",
+      "when": "Raw float64 scientific vectors and doubles with stable sign or exponent",
+      "codecs": [
+        "raw",
+        "lz4",
+        "zstd-3",
+        "zstd-19"
+      ],
+      "transforms": [
+        "identity",
+        "shuffle64"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "No arithmetic rounding. Random low mantissa bits may dominate.",
+      "refs": [
+        "PARQUET",
+        "BIT",
+        "ALP"
+      ]
+    },
+    {
+      "id": "attachments",
+      "when": "A directory containing binary objects and canonical standard Base64 files",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-19"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false,
+        true
+      ],
+      "guard": "Compare both representations. Only whole files with exact re-encoding qualify. Notebook or mail extraction needs a separate wrapper.",
+      "refs": [
+        "BASE64",
+        "CDC",
+        "NB"
+      ]
+    },
+    {
+      "id": "snapshots",
+      "when": "Files repeated intact between several directory snapshots",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-19",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity"
+      ],
+      "orders": [
+        "path",
+        "extension",
+        "size"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "File-level dedup is always on. Modified copies need a chunk or delta baseline. No historical filesystem metadata is preserved.",
+      "refs": [
+        "GIT",
+        "MC",
+        "VERS"
+      ]
+    },
+    {
+      "id": "log-template",
+      "when": "Line-oriented application logs with repeated frames and numeric or hex variables",
+      "codecs": [
+        "raw",
+        "zstd-3",
+        "zstd-19",
+        "brotli-5",
+        "xz-6"
+      ],
+      "transforms": [
+        "identity",
+        "numeric-split",
+        "log-template"
+      ],
+      "orders": [
+        "path"
+      ],
+      "base64": [
+        false
+      ],
+      "guard": "Compare to the untransformed stream. Template and span overhead may dominate. Use separate tests for unseen versions.",
+      "refs": [
+        "CLP",
+        "LOGZIP",
+        "LOGRED"
+      ]
+    }
+  ],
+  "research": [
+    {
+      "id": "trained-dict",
+      "family": "small objects",
+      "when": "Thousands of short independent records with similar vocabulary",
+      "steps": [
+        "Split by producer and schema",
+        "Train Zstd dictionaries on earlier records, trying 8, 32 and 112 KiB",
+        "Compress future records individually with dictionary IDs"
+      ],
+      "charge": "Dictionary bytes, version IDs, offsets and frame headers",
+      "guard": "Require aggregate savings beyond a shared dictionary across all records and a solid stream where allowed.",
+      "refs": [
+        "DICT",
+        "ZSTD"
+      ]
+    },
+    {
+      "id": "long-window",
+      "family": "snapshots",
+      "when": "Large repeated spans have offsets outside the normal match window",
+      "steps": [
+        "Measure repeated chunk distances",
+        "Try zstd -9 --long=25 and --long=27 against default -9",
+        "Enforce the decoder window limit"
+      ],
+      "charge": "Frame bytes, decoder history memory and extra scan CPU",
+      "guard": "Skip on independent random reads or when repeats are already close together.",
+      "refs": [
+        "ZSTD",
+        "LZ"
+      ]
+    },
+    {
+      "id": "indexed-blocks",
+      "family": "serving",
+      "when": "One-file reads from large archives are common",
+      "steps": [
+        "Pack related small files into independent 256 KiB, 1 MiB or 8 MiB frames",
+        "Test LZ4 and Zstd-3",
+        "Add compressed offsets and checksums"
+      ],
+      "charge": "Block index, padding, re-read bytes and per-frame overhead",
+      "guard": "Measure p95 single-file extraction against per-file compression. Reject blocks exceeding read amplification budget.",
+      "refs": [
+        "ZSTD",
+        "LZ4",
+        "SOLID"
+      ]
+    },
+    {
+      "id": "context-mix",
+      "family": "cold text",
+      "when": "Text-like files with complex local symbol dependencies and rare full restores",
+      "steps": [
+        "Isolate a representative shard",
+        "Compare 7z PPMd and a fixed PAQ model with xz-9",
+        "Freeze model order and memory"
+      ],
+      "charge": "Model version, state RAM, full encode and decode time",
+      "guard": "Screen on a small shard. Stop when decode throughput fails the service floor.",
+      "refs": [
+        "PAQ",
+        "SOLID"
+      ]
+    },
+    {
+      "id": "bcj",
+      "family": "software releases",
+      "when": "Native executable code occupies most bytes and addresses repeat with changing relative offsets",
+      "steps": [
+        "Confirm architecture and instruction alignment",
+        "Try xz --x86 --lzma2=preset=6 on x86 code or the appropriate BCJ filter",
+        "Compare to plain xz-6"
+      ],
+      "charge": "Filter ID, region offsets and container metadata",
+      "guard": "Keep non-code sections literal when splitting. Never execute the artifact.",
+      "refs": [
+        "XZ"
+      ]
+    },
+    {
+      "id": "stride-delta",
+      "family": "binary",
+      "when": "Neighboring records have a stable byte stride distinct from 4 or 8",
+      "steps": [
+        "Infer stride from schema or byte autocorrelation",
+        "Try XZ delta filter with distance equal to one record, from 1 to 256 bytes",
+        "Apply LZMA2"
+      ],
+      "charge": "Start offset, row padding, filter settings and tails",
+      "guard": "Compare plain LZMA2. Reject a stride that only helps a repeated header.",
+      "refs": [
+        "XZ"
+      ]
+    },
+    {
+      "id": "sparse-extents",
+      "family": "disk images",
+      "when": "Large zero or fill runs separated by small islands of data",
+      "steps": [
+        "Index zero or repeated-byte runs",
+        "Compare sparse run map with fixed 64 KiB dedup blocks",
+        "Compress the remaining runs together"
+      ],
+      "charge": "Logical length, run boundaries and fill values",
+      "guard": "This restores logical bytes. Physical hole layout requires a dedicated filesystem format. Compare ordinary Zstd on zero runs.",
+      "refs": [
+        "CDC",
+        "ZSTD"
+      ]
+    },
+    {
+      "id": "fastcdc",
+      "family": "snapshots",
+      "when": "Insertions shift otherwise repeated content across versions",
+      "steps": [
+        "Compare fixed chunks and FastCDC at 8, 32 and 128 KiB mean size",
+        "Confirm duplicate chunks bytewise",
+        "Compress unique chunks in packs"
+      ],
+      "charge": "Chunk IDs, lengths, hash index, pack offsets and per-file recipes",
+      "guard": "Use the same archive population and count the complete first snapshot. Watch tiny-chunk index cost.",
+      "refs": [
+        "CDC",
+        "MC"
+      ]
+    },
+    {
+      "id": "near-delta",
+      "family": "snapshots",
+      "when": "Similar files differ too much for exact chunk reuse",
+      "steps": [
+        "Shortlist bases by basename, size and sampled chunk overlap",
+        "Try VCDIFF and Zstd patching against the best four bases",
+        "Retain full copy if cheaper"
+      ],
+      "charge": "Base, delta bytes, dependency graph, hashes and restore reads",
+      "guard": "Require acyclic references. Start with depth one and measure before allowing deeper chains.",
+      "refs": [
+        "VCD",
+        "GIT",
+        "VERS"
+      ]
+    },
+    {
+      "id": "snapshot-checkpoints",
+      "family": "snapshots",
+      "when": "Long version chains have acceptable total bytes but slow random restores",
+      "steps": [
+        "Benchmark full copies and deltas on consecutive versions",
+        "Insert independent checkpoints at 2, 4 or 8 versions",
+        "Optimize total bytes subject to maximum restore depth"
+      ],
+      "charge": "Checkpoints plus every dependency and read amplification",
+      "guard": "Run random restore tests including the oldest required base. Reassess when snapshots expire.",
+      "refs": [
+        "VERS",
+        "GIT"
+      ]
+    },
+    {
+      "id": "receiver-basis",
+      "family": "distribution",
+      "when": "The receiver can prove it has a matching earlier release",
+      "steps": [
+        "Exchange a basis digest and rolling block signatures",
+        "Encode matched ranges and unmatched literal runs",
+        "Verify the new release independently"
+      ],
+      "charge": "Signature traffic, patch and fallback transfer for missing bases",
+      "guard": "Report wire savings separately. A standalone archive must include the basis.",
+      "refs": [
+        "RSYNC",
+        "VCD"
+      ]
+    },
+    {
+      "id": "similarity-order",
+      "family": "repos",
+      "when": "Code families are dispersed across directories or renamed files",
+      "steps": [
+        "Compute filename order and SimHash neighborhoods on byte shingles",
+        "Group into 1, 4 or 16 MiB solid blocks",
+        "Compare Zstd at one fixed level"
+      ],
+      "charge": "Path order, file lengths, block index, sorting time and random read cost",
+      "guard": "Compare with simple extension order and path order. Keep identical block budgets.",
+      "refs": [
+        "PPC",
+        "MC"
+      ]
+    },
+    {
+      "id": "chunk-migration",
+      "family": "repos",
+      "when": "Generated or copied regions occur inside otherwise dissimilar large files",
+      "steps": [
+        "Split into blocks",
+        "Cluster similar blocks across files by representative substrings",
+        "Compress adjacent groups and store the inverse mapping"
+      ],
+      "charge": "Permutation, offsets, lengths and file reassembly traffic",
+      "guard": "Test after exact dedup. Skip if cluster sizes are too small to amortize mappings.",
+      "refs": [
+        "MC",
+        "CDC"
+      ]
+    },
+    {
+      "id": "generator-family",
+      "family": "repos",
+      "when": "Different products use the same code generator or schema compiler",
+      "steps": [
+        "Use build manifests and generated headers to propose families",
+        "Select one actual emitted file as a base per family",
+        "Compare VCDIFF with a trained dictionary and similarity ordering"
+      ],
+      "charge": "Base files, family labels, exceptions and independent decoder requirements",
+      "guard": "Do not rebuild or execute source. Compare grouping to content-only nearest neighbors on a later release.",
+      "refs": [
+        "PPC",
+        "GIT",
+        "VCD",
+        "DICT"
+      ]
+    },
+    {
+      "id": "log-template",
+      "family": "logs",
+      "when": "Repeated natural language frames contain changing IDs, paths or codes",
+      "steps": [
+        "Cluster messages by stable tokens",
+        "Write template IDs and variable streams",
+        "Encode variables by type, then Zstd the streams"
+      ],
+      "charge": "Template definitions, variable boundaries, delimiters, timestamps and raw unmatched lines",
+      "guard": "Compare to CLP and whole Zstd. Preserve multiline boundaries, malformed records and byte spelling.",
+      "refs": [
+        "CLP",
+        "LOGZIP"
+      ]
+    },
+    {
+      "id": "log-correlation",
+      "family": "logs",
+      "when": "Variables co-vary across repeated event types",
+      "steps": [
+        "Group by event template",
+        "Try previous value, time delta and related-column predictions",
+        "Encode residuals and literal exceptions"
+      ],
+      "charge": "Predictors, template order, reset events, parsing and exceptions",
+      "guard": "Fit predictors on earlier logs. Reject rules that break after rotation or a software release.",
+      "refs": [
+        "LOGRED",
+        "C3"
+      ]
+    },
+    {
+      "id": "trace-interleave",
+      "family": "logs",
+      "when": "A merged log interleaves a few active workers with locally predictable counters",
+      "steps": [
+        "Split by service or worker, preserving original order within each",
+        "Compress a stream of worker IDs and each worker stream",
+        "Merge by consuming the next line from each referenced stream"
+      ],
+      "charge": "Order stream, worker table, line endings and partial final line",
+      "guard": "A unique request ID per row can erase the gain. Compare a small worker ID alphabet with per-request grouping.",
+      "refs": [
+        "XMILL",
+        "LOGRED"
+      ]
+    },
+    {
+      "id": "json-paths",
+      "family": "structured text",
+      "when": "JSONL repeatedly emits the same object paths with different values",
+      "steps": [
+        "Tokenize exact byte spans",
+        "Encode a structure tape with path IDs",
+        "Group raw value spans by path and specialize numeric streams"
+      ],
+      "charge": "Object order, duplicate keys, whitespace, raw escapes, arrays, offsets and failed parses",
+      "guard": "Do not parse and reserialize. Compare to numeric-split and whole Zstd on records from a later date.",
+      "refs": [
+        "XMILL",
+        "CLP",
+        "BTR"
+      ]
+    },
+    {
+      "id": "xml-streams",
+      "family": "structured text",
+      "when": "Repeated XML tags wrap predictable attribute and text domains",
+      "steps": [
+        "Locate byte ranges without expanding entities",
+        "Keep a structural tape and group literal spans by element or attribute context",
+        "Compare stream-specific dictionaries with one shared backend"
+      ],
+      "charge": "Prefixes, comments, CDATA, encoding declaration, attribute order and all separators",
+      "guard": "Preserve raw entities and whitespace. Unknown syntax stays literal. Disable external resource loading.",
+      "refs": [
+        "XMILL",
+        "DICT"
+      ]
+    },
+    {
+      "id": "lexical-columns",
+      "family": "tables",
+      "when": "Quoted, mixed-newline or pipe-delimited text contains consistent fields",
+      "steps": [
+        "Track field boundaries with a quote-aware lexer",
+        "Group original field slices by position",
+        "Compare independent column frames and one solid stream"
+      ],
+      "charge": "Quotes, delimiters, odd rows, record lengths, line endings and byte order mark",
+      "guard": "Use a ragged-row escape. Verify all byte slices. The existing relational experiment is a useful negative control.",
+      "refs": [
+        "BTR",
+        "PARQUET"
+      ]
+    },
+    {
+      "id": "category-runs",
+      "family": "tables",
+      "when": "A few values dominate a column or appear in clusters",
+      "steps": [
+        "Map exact values to dense integer codes",
+        "Compare frequency order and first appearance",
+        "Encode IDs with hybrid runs and bit packing"
+      ],
+      "charge": "Dictionary, null versus empty tags, block widths and rare values",
+      "guard": "For high cardinality or short pages compare literal compression and FSST.",
+      "refs": [
+        "PARQUET",
+        "BTR"
+      ]
+    },
+    {
+      "id": "string-symbols",
+      "family": "tables",
+      "when": "URLs, identifiers and paths share fragments but few whole strings",
+      "steps": [
+        "Train an FSST symbol table per family",
+        "Encode substrings with literal escape",
+        "Store lengths or offsets for access"
+      ],
+      "charge": "Symbol table, offsets, escapes and outliers",
+      "guard": "Benchmark direct lookup and decoding. Avoid a second outer codec when it prevents required random access.",
+      "refs": [
+        "FSST",
+        "BTR"
+      ]
+    },
+    {
+      "id": "prefix-strings",
+      "family": "tables",
+      "when": "Adjacent sorted keys share long prefixes",
+      "steps": [
+        "Encode common prefix length and literal suffix",
+        "Restart every 16, 64 or 256 rows",
+        "Delta code lengths and compress suffixes"
+      ],
+      "charge": "Restart index and any inverse sorting permutation",
+      "guard": "Prefer original order. Include row identity and multiplicity if testing reordered records.",
+      "refs": [
+        "PARQUET"
+      ]
+    },
+    {
+      "id": "integer-pfor",
+      "family": "tables",
+      "when": "A narrow integer range is interrupted by occasional large values",
+      "steps": [
+        "Subtract a per-block minimum",
+        "Test 128 and 256 value blocks",
+        "Bit-pack typical widths and patch exception positions and high bits"
+      ],
+      "charge": "Bases, bit widths, exception counts, indices and null masks",
+      "guard": "Check overflow with widened arithmetic. Compare plain bit packing and delta packing under the same read workload.",
+      "refs": [
+        "SIMD",
+        "PARQUET"
+      ]
+    },
+    {
+      "id": "bitmap-set",
+      "family": "indexes",
+      "when": "Sorted distinct 32-bit IDs or sparse membership filters",
+      "steps": [
+        "Partition by high bits",
+        "Compare Roaring array, bitmap and run containers with delta-packed lists",
+        "Measure intersection time if queried"
+      ],
+      "charge": "Container headers plus duplicates and inverse permutation for list input",
+      "guard": "Reject list-to-set conversion unless original order and multiplicity can be restored.",
+      "refs": [
+        "ROAR",
+        "SIMD"
+      ]
+    },
+    {
+      "id": "column-references",
+      "family": "tables",
+      "when": "Columns share keys, domains, exact mappings or arithmetic relationships",
+      "steps": [
+        "Screen aligned fingerprints and simple range sums locally",
+        "Try shared dictionary, equality map or integer residuals",
+        "Choose an acyclic graph of profitable references"
+      ],
+      "charge": "Source columns, key alignment, formulas, exception bitmaps and residuals",
+      "guard": "Compare the complete file to whole Zstd. Charge join order, nulls and all dependencies. Do not confuse marginal savings with total savings.",
+      "refs": [
+        "C3",
+        "BTR",
+        "VERS"
+      ]
+    },
+    {
+      "id": "lexical-decimals",
+      "family": "tables",
+      "when": "Decimal strings use a few scales and formatting conventions",
+      "steps": [
+        "Parse canonical decimal values as scaled integers using checked precision",
+        "Predict scales by column",
+        "Store sign, padding and exceptional spellings separately"
+      ],
+      "charge": "Scale, trailing zeros, negative zero, exponent case, null spellings and overflow literals",
+      "guard": "Accept each converted token only if rendering reproduces its original bytes. Never round through binary floats.",
+      "refs": [
+        "ALP",
+        "PARQUET"
+      ]
+    },
+    {
+      "id": "timestamp-dd",
+      "family": "telemetry",
+      "when": "Regular time steps with occasional jitter or missing points",
+      "steps": [
+        "Partition by clock source",
+        "Store initial time and first delta",
+        "Encode zero runs and signed second differences with reset escapes"
+      ],
+      "charge": "First values, reset positions, block checkpoints and multiplexing order",
+      "guard": "Compare first differences. Long gaps and frequent resets may make the second difference worse.",
+      "refs": [
+        "GOR"
+      ]
+    },
+    {
+      "id": "float-xor",
+      "family": "telemetry",
+      "when": "Adjacent float bit patterns have similar exponents or repeated readings",
+      "steps": [
+        "XOR against previous bits",
+        "Tag unchanged values",
+        "Reuse leading and trailing zero windows or encode new significant widths"
+      ],
+      "charge": "Per-series initial bits, window tags and restart checkpoints",
+      "guard": "Verify all raw bits including unusual NaN payloads and negative zero. Compare byte shuffle with Zstd.",
+      "refs": [
+        "GOR"
+      ]
+    },
+    {
+      "id": "float-history",
+      "family": "telemetry",
+      "when": "Float values recur after several different readings",
+      "steps": [
+        "Compare prior-value XOR with a bounded recent-value window",
+        "Choose the cheapest reference and encode its index",
+        "Pack significant bits and window tags"
+      ],
+      "charge": "Reference index and decoder working set",
+      "guard": "Try a Chimp-family codec only after testing previous-value XOR. Random mantissas may erase the gain.",
+      "refs": [
+        "CHIMP",
+        "GOR"
+      ]
+    },
+    {
+      "id": "sensor-forecast",
+      "family": "telemetry",
+      "when": "Interleaved, low-width integer sensors with locally consistent direction",
+      "steps": [
+        "Separate channels into short blocks",
+        "Compare first difference against Sprintz-style adaptive prediction",
+        "ZigZag and bit-pack residuals with zero-block runs"
+      ],
+      "charge": "Channel map, predictor state, block widths and resets",
+      "guard": "Compare decoder speed with shuffle plus LZ4. Preserve missing channel indicators and nonmeasurement packets.",
+      "refs": [
+        "SPRINTZ",
+        "SIMD"
+      ]
+    },
+    {
+      "id": "event-clock",
+      "family": "telemetry",
+      "when": "Producer documentation specifies a deterministic timestamp relative to another field",
+      "steps": [
+        "Propose a clock equation from producer source and units",
+        "Compute the same integer predictor on the decoder",
+        "Store signed errors or raw values and reset markers"
+      ],
+      "charge": "Clock base, equation ID, constants, source fields, rollover and exceptions",
+      "guard": "Compare cheap sums and lag search on held-out devices. Inspect changes in firmware and units.",
+      "refs": [
+        "C3",
+        "GOR"
+      ]
+    },
+    {
+      "id": "alp-vector",
+      "family": "scientific",
+      "when": "Binary doubles originated from short decimal measurements",
+      "steps": [
+        "Estimate scales from a vector sample",
+        "Apply ALP integer conversion with bitwise exception checks",
+        "Use bit packing and an exception lane or ALP-RD fallback"
+      ],
+      "charge": "Scale pairs, vector base, exception masks and exact original bits",
+      "guard": "Use a conformant implementation. Test nonfinite values, subnormals and signed zero by raw byte equality.",
+      "refs": [
+        "ALP"
+      ]
+    },
+    {
+      "id": "bitshuffle",
+      "family": "scientific",
+      "when": "Uniform-width arrays have unused bit planes, flags or slowly varying high bits",
+      "steps": [
+        "Try bit transposition in cache-sized blocks",
+        "Compare Bitshuffle with byte shuffling",
+        "Test both LZ4 and Zstd"
+      ],
+      "charge": "Type width, shape, padding, boundary tails and filter metadata",
+      "guard": "Bypass on byte-entropy-dominated noise. Confirm the filter preserves original endian order on restore.",
+      "refs": [
+        "BIT",
+        "PARQUET"
+      ]
+    },
+    {
+      "id": "zfp-reversible",
+      "family": "scientific",
+      "when": "A multidimensional numeric field has local spatial correlation",
+      "steps": [
+        "Identify shape, stride and scalar type",
+        "Compare tiled reversible ZFP with independent shuffle blocks",
+        "Retain exact non-array regions and strides"
+      ],
+      "charge": "Shape, strides, block boundaries, type and non-array bytes",
+      "guard": "Allow reversible mode only. Fall back on unsupported types or floating-point edge cases that fail byte checks.",
+      "refs": [
+        "ZFP",
+        "BIT"
+      ]
+    },
+    {
+      "id": "gpu-exponent",
+      "family": "scientific",
+      "when": "Many resident GPU tensors share a narrow exponent distribution",
+      "steps": [
+        "Separate exponent symbols from sign and significand bits using a compatible dtype",
+        "Entropy code exponent symbols on the GPU",
+        "Store remaining bits without quantization"
+      ],
+      "charge": "Entropy tables, padding, device staging, synchronization and transfer time",
+      "guard": "Test CPU-side alternatives when data starts on disk. Verify original tensor strides and payload bits.",
+      "refs": [
+        "GPU"
+      ]
+    },
+    {
+      "id": "xor-checkpoint",
+      "family": "scientific",
+      "when": "Successive snapshots have stable array identities, dtypes and shapes",
+      "steps": [
+        "Align raw arrays by name and layout",
+        "Compare full stream, previous-version XOR and chunk reuse",
+        "Compress XOR planes with shuffle and Zstd"
+      ],
+      "charge": "Base snapshot, changed metadata, strides and dependency index",
+      "guard": "Reject incompatible layouts and depth growth. Compare actual stored checkpoint bytes to independent compression.",
+      "refs": [
+        "VERS",
+        "GOR",
+        "BIT"
+      ]
+    },
+    {
+      "id": "notebook-assets",
+      "family": "documents",
+      "when": "Notebook MIME outputs coexist with exported HTML and figure files",
+      "steps": [
+        "Locate supported image fields as JSON and HTML byte spans",
+        "Decode escapes and Base64 with exact inverse checks",
+        "Hash assets and verify equality across representations",
+        "Store once with a reconstruction tape"
+      ],
+      "charge": "JSON escaping, line wrapping, data URI prefix, punctuation, asset index and literal exceptions",
+      "guard": "Never execute cells. Require original byte spelling, even for equivalent JSON. Test against a local MIME parser plus exact dedup.",
+      "refs": [
+        "NB",
+        "BASE64",
+        "CDC"
+      ]
+    },
+    {
+      "id": "mime-attachments",
+      "family": "documents",
+      "when": "A mail archive contains forwarded attachments with varying encodings",
+      "steps": [
+        "Keep raw MIME boundaries and headers",
+        "Extract valid Base64 bodies with a line-wrap map",
+        "Deduplicate decoded objects and compress text separately"
+      ],
+      "charge": "Header bytes, boundaries, padding, whitespace map and per-message object list",
+      "guard": "Retain malformed or signed messages literally unless exact original full-message bytes are verified. Scope sharing to one permitted archive.",
+      "refs": [
+        "BASE64",
+        "CDC"
+      ]
+    },
+    {
+      "id": "pdf-deflate",
+      "family": "documents",
+      "when": "PDF Flate streams contain repeated text, fonts or figures across papers",
+      "steps": [
+        "First locate supported stream spans without rewriting the document",
+        "Try preflate reconstruction plus exact decoded-object matching",
+        "Compress object streams and reconstruction data separately"
+      ],
+      "charge": "Original object ordering, stream decisions, all surrounding bytes, indices and revision trailers",
+      "guard": "Treat encrypted or unsupported streams as opaque. Equal rendering or extracted text does not establish file identity.",
+      "refs": [
+        "PREF",
+        "DEFLATE",
+        "CDC"
+      ]
+    },
+    {
+      "id": "zip-family",
+      "family": "documents",
+      "when": "DOCX, XLSX, JAR or ZIP collections reuse compressed members",
+      "steps": [
+        "Parse member spans while preserving all headers and central-directory bytes",
+        "Expose reversible DEFLATE members",
+        "Group XML by role and deduplicate embedded assets"
+      ],
+      "charge": "Deflate reconstruction records, offsets, names, extra fields, padding, comments and unsupported members",
+      "guard": "Bound expansion and nesting. Repacking with ordinary ZIP generally changes bytes. Validate original archive digest.",
+      "refs": [
+        "PREF",
+        "ZIP",
+        "XMILL"
+      ]
+    },
+    {
+      "id": "release-delta",
+      "family": "distribution",
+      "when": "Compressed software releases have a known older basis",
+      "steps": [
+        "Expose reproducible compressed streams on both sides",
+        "Delta code the exposed target against exposed base data",
+        "Include target reconstruction recipe and raw compressed exceptions"
+      ],
+      "charge": "Patch, basis hash, decoder dependency and target reassembly instructions",
+      "guard": "Compare plain binary delta and independent release. Include both versions in a standalone archive score.",
+      "refs": [
+        "ZIP",
+        "VCD",
+        "PREF"
+      ]
+    },
+    {
+      "id": "gzip-log",
+      "family": "logs",
+      "when": "Rotated logs are already stored as gzip members",
+      "steps": [
+        "Retain original gzip headers and tails",
+        "Apply exact DEFLATE reconstruction to supported streams",
+        "Template-compress exposed messages across rotations"
+      ],
+      "charge": "All original member boundaries, DEFLATE decisions, template dictionaries, offsets and exceptions",
+      "guard": "Compare storing original gzip bytes. Stop if reconstruction overhead erases structural gains. Cap expansion before parsing.",
+      "refs": [
+        "DEFLATE",
+        "PREF",
+        "CLP"
+      ]
+    },
+    {
+      "id": "jpeg-repack",
+      "family": "media",
+      "when": "JPEG files dominate a cold collection after exact asset deduplication",
+      "steps": [
+        "Check JPEG reconstruction support",
+        "Test Brunsli or JPEG XL with original JPEG reconstruction enabled",
+        "Decode to original JPEG and compare every byte"
+      ],
+      "charge": "Original metadata, reconstruction information and decoder dependency",
+      "guard": "Never use a pixel-only conversion. Unsupported variants, missing markers or changed metadata must fall back to original bytes.",
+      "refs": [
+        "JPEG"
+      ]
+    },
+    {
+      "id": "raw-raster",
+      "family": "media",
+      "when": "Uncompressed pixels have smooth local gradients or repeated adjacent rows",
+      "steps": [
+        "Try None, Sub, Up and Paeth predictors on raw scanline bytes",
+        "Write per-row filter IDs",
+        "Compare DEFLATE and Zstd on residuals"
+      ],
+      "charge": "Stride, color layout, row padding, original header and filter map",
+      "guard": "This works on raw rows. A stored PNG also needs full stream reconstruction. Preserve hidden RGB bytes under zero alpha.",
+      "refs": [
+        "PNG",
+        "DEFLATE"
+      ]
+    },
+    {
+      "id": "png-repack",
+      "family": "media",
+      "when": "Existing PNGs contain large DEFLATE streams with cross-file duplication",
+      "steps": [
+        "Map original IDAT chunks",
+        "Expose the filtered scanlines with reversible DEFLATE reconstruction",
+        "Deduplicate or delta similar scanlines"
+      ],
+      "charge": "IDAT boundaries, exact filter bytes, CRCs, ancillary chunks and compressed-stream reconstruction",
+      "guard": "Compare unchanged PNG storage. Ordinary optimization tools can change metadata and original compression choices.",
+      "refs": [
+        "PNG",
+        "PREF"
+      ]
+    },
+    {
+      "id": "integer-pcm",
+      "family": "media",
+      "when": "Integer PCM in uncompressed audio or sample captures",
+      "steps": [
+        "Isolate supported PCM spans",
+        "Try FLAC on the samples",
+        "Store exact untouched non-audio spans and layout"
+      ],
+      "charge": "Sample format, endianness, original metadata, chunk order, frame padding and extra bytes",
+      "guard": "Verify full original container. Unsupported floating or packed layouts stay raw. Already compressed audio uses opaque first.",
+      "refs": [
+        "FLAC"
+      ]
+    },
+    {
+      "id": "mixed-segments",
+      "family": "mixed",
+      "when": "A single dump combines structural text, raw arrays and compressed objects",
+      "steps": [
+        "Use trusted lengths, magic and entropy changes to propose boundaries",
+        "Compare the best local codec for each segment with a single frame",
+        "Merge adjacent segments whenever extra headers dominate"
+      ],
+      "charge": "Boundary table, per-segment codec tags, restart overhead and all uncovered literal bytes",
+      "guard": "Keep whole-stream fallback. Limit proposed cuts and decoder dependencies. Compare a simple fixed-block local selector.",
+      "refs": [
+        "SELECT",
+        "SOLID",
+        "BTR"
+      ]
+    },
+    {
+      "id": "shared-pool",
+      "family": "mixed",
+      "when": "Several families compete for the same shared dictionary or reference assets",
+      "steps": [
+        "Estimate standalone and incremental cost for each family and shared asset",
+        "Open an asset only when its combined savings cover it",
+        "Re-encode the chosen union and prune negative contributors"
+      ],
+      "charge": "Every selected reference once, all pointers, cross-family fetches and decoder memory",
+      "guard": "Avoid counting the same bytes twice. Compare per-family optimum and one global archive. Keep separate access domains independent.",
+      "refs": [
+        "VERS",
+        "DICT",
+        "CDC"
+      ]
+    },
+    {
+      "id": "bounded-search",
+      "family": "mixed",
+      "when": "An exhaustive search over file order, transformation and codec exceeds the available budget",
+      "steps": [
+        "Measure identity baselines",
+        "Shortlist valid compositions using sampled evidence",
+        "Test on disjoint larger shards, retaining a mix of cheap and high-ratio candidates",
+        "Evaluate finalists on full unseen groups"
+      ],
+      "charge": "All trials including failures, planning time, stored plans and optional model usage",
+      "guard": "Give the local and model-guided selectors identical candidate primitives. Compare at equal wall time and at equal candidate count independently.",
+      "refs": [
+        "SELECT",
+        "BTR",
+        "SYNTH"
+      ]
+    }
+  ]
+}
