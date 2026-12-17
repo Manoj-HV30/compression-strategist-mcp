@@ -4,7 +4,11 @@ I tried Zstd-19 on a 138.6 MB NYC subway timetable. It got the file down to **7.
 
 The timetable has a useful kind of repetition. Two trains can follow the same route ten minutes apart. Every timestamp changes, but the travel time between stops might be identical. A general-purpose compressor can find repeated strings. A timetable codec can store the journey once, then record when each train leaves and where it breaks the pattern.
 
-Finding those patterns by hand is a lot of work for a file you might only compress once. I built **Compression Strategist MCP** for files you keep getting. Your coding agent can ask [SubQ Savant](https://subq.ai/introducing-subq-savant) what to try, measure the options locally and export a compressor for the next batch.
+With **Compression Strategist MCP**, you can point your coding agent at the files you want to compress and ask in plain English.
+
+> Find the smallest lossless archive you can make from `weekday.csv` and `weekend.csv`. Check that I can get both files back exactly, then save the compressor so I can use it again next week.
+
+You don't have to pick a codec or tune compression levels. Your agent can ask [SubQ Savant](https://subq.ai/introducing-subq-savant) what to try. The server tests those strategies locally, restores each archive and picks the **smallest one that reproduces every byte**.
 
 [Try the demo](#quick-start) · [Connect your agent](#connect-an-agent) · [Use Savant](#enable-savant) · [Reproduce the results](#reproduce-the-benchmarks)
 
@@ -22,7 +26,9 @@ For the [MTA subway schedule](https://www.mta.info/developers), the trip IDs in 
 
 ## What does it cost to reuse a plan?
 
-Say you publish a fresh timetable every morning. You can pay Savant to help pick a strategy once, then run the [exported codec](#reuse-the-exported-codec) on tomorrow's files. It builds the dictionaries it needs from each new batch. **Packing and restoring files make zero model calls.**
+Imagine a week of logs from five services. A quick manual review might miss that they all repeat the same long error messages. A local optimizer that tunes each file separately can miss it too. Savant can see the whole batch and suggest compressing the files together. The server measures whether sharing those repeated strings actually saves space.
+
+If it works, run the [exported codec](#reuse-the-exported-codec) on next week's logs. You reuse the strategy and pay the planning cost once. **Packing and restoring files make zero model calls.**
 
 The two Savant calls in the 4M experiment used 7,286,180 input tokens and 6,173 output tokens. At [SubQ's published rates](https://subq.ai/introducing-subq-savant), that works out to **about $0.73 in model costs**. Reuse that plan for 365 daily batches and the planning cost averages **0.2 cents per batch**.
 
