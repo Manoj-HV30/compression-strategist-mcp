@@ -1,16 +1,15 @@
 # Compression Strategist MCP
 
-I tried Zstd-19 on a 138.6 MB NYC subway timetable. It got the file down to **7.39 MB**. A compression strategy picked by SubQ Savant 1.4 got it down to **91 KB**. Both restored the exact same file.
+Tried Zstd-19 on a **138.6 MB** NYC subway timetable. It got the file down to **7.39 MB**. A compression strategy picked by SubQ Savant 1.4 got it down to **91 KB**. Note that both are lossless compression.
 
-The timetable has a useful kind of repetition. Two trains can follow the same route ten minutes apart. Every timestamp changes, but the travel time between stops might be identical. A general-purpose compressor can find repeated strings. A timetable codec can store the journey once, then record when each train leaves and where it breaks the pattern.
 
 I built **Compression Strategist MCP** around [SubQ Savant 1.4](https://subq.ai/introducing-subq-savant). Savant itself designed the trip templates behind the server’s built-in [`savant-xz` recipe](strategist/savant_codec.py).
 
 Point your coding agent at the files you want to compress and ask in plain English.
 
-> Find the smallest lossless archive you can make from `weekday.csv` and `weekend.csv`. Check that I can get both files back exactly, then save the compressor so I can use it again next week.
+> Find the smallest lossless archive you can make from the file, codebase or logbase i point to. Check that I can get both files back exactly, then save the compressor so I can use it again next week.
 
-You don't have to pick a codec or tune compression levels. Your agent can ask Savant what to try. The server tests those strategies locally, restores each archive and picks the **smallest one that reproduces every byte**.
+You don't have to pick a codec or tune compression levels. Your agent can ask Savant with 4M context what to try. The server tests those strategies locally, restores each archive and picks the **smallest one that reproduces every byte**.
 
 [Try the demo](#quick-start) · [Connect your agent](#connect-an-agent) · [Use Savant](#enable-savant) · [Reproduce the results](#reproduce-the-benchmarks)
 
