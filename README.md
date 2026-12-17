@@ -2,7 +2,7 @@
 
 Give your coding agent a batch of files. It can compare lossless compression strategies, verify the restored bytes and export a reusable command-line compressor. The server runs locally over MCP stdio. Optional planning with **SubQ Savant 1.4** lets the model inspect related files together in its 4M-token context window.
 
-[Quick start](#quick-start) · [Connect an agent](#connect-an-agent) · [Enable Savant](#enable-savant) · [Benchmarks](#benchmarks)
+[Quick start](#quick-start) · [Connect an agent](#connect-an-agent) · [Enable Savant](#enable-savant) · [Benchmarks](#benchmarks) · [Reproduce](#reproduce-the-benchmarks)
 
 ## Quick start
 
@@ -120,6 +120,35 @@ Both columns show archive bytes. The full timetable contains 2,347,246 stop reco
 | Ember 1.1 · six chunks and synthesis | 138,876 | 115,571 |
 
 The 4M plan produced a 17.7% smaller full archive than the 808K run and a 34.3% smaller one than Ember's chunked design. The 558K run produced the smallest archive in this table. The compact and chunked designs used earlier codec implementations.
+
+## Reproduce the benchmarks
+
+Run from the repository root on Linux or macOS with Python 3.11+. The replay uses the recorded plans and local encoders. It requires no MCP client, API key or live model requests.
+
+**Inputs.** Use the companion file `nyc-benchmark-inputs.zip` (24.3 MiB). It contains the original MTA GTFS snapshots `subway.zip` and `supplemented.zip`. These are distributed separately from the source. The live MTA URLs rotate. The [manifest](benchmark/manifest.json) records the source URLs, SHA-256 hashes, development plans, prompt fingerprints and expected archive sizes. A different feed fails validation.
+
+From a fresh checkout, put the companion ZIP in your downloads directory and run the 4M comparison.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[benchmark]'
+.venv/bin/python -m zipfile -e ~/Downloads/nyc-benchmark-inputs.zip .benchmark
+.venv/bin/python -m benchmark --output .benchmark/4m.json
+```
+
+If you already have both pinned feed ZIPs, use `--data /path/to/folder` instead of extracting the companion ZIP. The runner rebuilds the development table from routes 4, 5, 6 and 6X, measures all six saved Savant plans and selects the smallest verified archive. Expect **8,832 bytes** on development, **91,247 bytes** on the supplemented feed and **79,859 bytes** for trips absent from the base feed.
+
+For **all rows in both tables**, install the `xz`, `zstd` and `brotli` command-line programs. On Debian or Ubuntu use `sudo apt install xz-utils zstd brotli`. On macOS use `brew install xz zstd brotli`.
+
+```sh
+.venv/bin/python -m benchmark --all --output .benchmark/all.json
+```
+
+The full run checks 18 development candidates and 15 evaluation archives. It can take tens of minutes. The default is one worker. Use `--jobs 2` to run two evaluations in parallel if memory permits, or `--strategy ember-chunked` to isolate one method. Run `.venv/bin/python -m benchmark --help` for all options.
+
+Every archive is decoded and compared byte for byte with its input. The JSON report includes timings, compression ratios and hashes. A size or archive hash mismatch exits with a nonzero status even when the restored bytes match. Native compressor versions can affect the output. The reference environment used Python 3.14, Python zstandard 0.26.0, Brotli 1.2.1 (Python and CLI), XZ 5.8.4 and the Zstandard 1.6.0 CLI.
+
+The earlier compact Savant recipe replays the structured mode selected on both snapshots. It uses the Brotli CLI to match the original bitstream and skips timing the discarded whole-file fallback. The benchmark measures the saved compression strategies. It does not regenerate model proposals or measure API latency.
 
 ## Development
 

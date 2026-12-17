@@ -13,3 +13,5 @@ dist/
 .demo/
 .strategist-demo/
 .obsidian/
+
+.benchmark/

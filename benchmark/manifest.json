@@ -1,0 +1,485 @@
+{
+  "feeds": {
+    "base": {
+      "url": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_subway.zip",
+      "bytes": 5606305,
+      "sha256": "acb122715bd90aeacf61f4559722ccf0b7de9c63317200a6dd7480246488f1e6"
+    },
+    "update": {
+      "url": "https://rrgtfsfeeds.s3.amazonaws.com/gtfs_supplemented.zip",
+      "bytes": 19910715,
+      "sha256": "cea89f482e63fa043d747d327601740d5123f1e2b131a4090ece94911a1dbeef"
+    }
+  },
+  "development": {
+    "bytes": 5888972,
+    "sha256": "37344d148b5fa05d42e04fdcf34a602c50f625c3d85b703bd99eb2ea211606aa",
+    "rows": 90924
+  },
+  "routes": [
+    "4",
+    "5",
+    "6",
+    "6X"
+  ],
+  "plans": {
+    "savant-4m": [
+      {
+        "input_tokens": 3641929,
+        "prompt_sha256": "3236d1a30579daab285d284da676b9ebf9b8c4c8f684a08032b61a514b96f69e",
+        "candidates": [
+          {
+            "name": "modal-safe",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 19,
+              "order": "input",
+              "predictor": "interval",
+              "residual": "sparse",
+              "scale": 30,
+              "split": "none",
+              "start": "template",
+              "template": "modal",
+              "threshold": 2
+            },
+            "bytes": 9679,
+            "archive_sha256": "47742ee8e76d662165eaad586d791c31336c8dce4807f44bb518c2dae8f60f81"
+          },
+          {
+            "name": "hybrid-cluster",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "bitmap",
+              "scale": 30,
+              "split": "suffix",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 8
+            },
+            "bytes": 9363,
+            "archive_sha256": "c34f7291e29606e2f4cc7065c51bef2e39ece47dba734efa8707f4869ddc6ab8"
+          },
+          {
+            "name": "previous-runs",
+            "plan": {
+              "backend": "xz",
+              "id": "structured",
+              "joint": false,
+              "level": 22,
+              "order": "input",
+              "predictor": "offset",
+              "residual": "runs",
+              "scale": "auto",
+              "split": "none",
+              "start": "prefix",
+              "template": "previous"
+            },
+            "bytes": 11637,
+            "archive_sha256": "fcb7bbfdadb2db5a30bbcf68d0044f98d2144d067bdcaf8970b6e8baf92aa537"
+          }
+        ]
+      },
+      {
+        "input_tokens": 3644251,
+        "prompt_sha256": "bf9465395eb74a5255e187c1a0a7d9fcf8d08d4536f18b73d9c63ae367733d03",
+        "candidates": [
+          {
+            "name": "hybrid-threshold6-joint",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "bitmap",
+              "scale": 30,
+              "split": "suffix",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 6
+            },
+            "bytes": 9531,
+            "archive_sha256": "c08b477914d4a1cccd6ec74fdaceb26a26a8a6ad0e347ae37f995b331703493f"
+          },
+          {
+            "name": "hybrid-threshold12-prefix",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "bitmap",
+              "scale": 30,
+              "split": "prefix",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 12
+            },
+            "bytes": 8832,
+            "archive_sha256": "2249a53030d6387acc45646e357330add05031043f71651e671d36d2bab9ca2e"
+          },
+          {
+            "name": "hybrid-runs-no-split",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "runs",
+              "scale": 30,
+              "split": "none",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 8
+            },
+            "bytes": 9209,
+            "archive_sha256": "d2270dfaeb8f48598e102c676c507fa6d03c86a04f9b1fad58c47920e2ee4a0c"
+          }
+        ]
+      }
+    ],
+    "savant-808k": [
+      {
+        "input_tokens": 807874,
+        "prompt_sha256": "e2dcd6b5df16ffaa24a7ba36d6f72fb2f0b193f28e0e6d3af4e36ed9ece5cd94",
+        "candidates": [
+          {
+            "name": "hybrid-interval-suffix",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 19,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "sparse",
+              "scale": "auto",
+              "split": "suffix",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 2
+            },
+            "bytes": 10307,
+            "archive_sha256": "6fe5c4486bf67e20368392265507d5d48e88e02ec595c91cfca7c215e4b13747"
+          },
+          {
+            "name": "modal-offset-prefix-joint",
+            "plan": {
+              "backend": "brotli",
+              "id": "structured",
+              "joint": true,
+              "level": 11,
+              "order": "input",
+              "predictor": "offset",
+              "residual": "runs",
+              "scale": 30,
+              "split": "prefix",
+              "start": "prefix",
+              "template": "modal",
+              "threshold": 4
+            },
+            "bytes": 12394,
+            "archive_sha256": "766d7d6392ff398310a9564ddb37dfa4e6526b5e8d2f89de2222b680a58e4a0d"
+          },
+          {
+            "name": "previous-bitmap-global",
+            "plan": {
+              "backend": "xz",
+              "id": "raw",
+              "joint": false,
+              "level": 9,
+              "order": "input",
+              "predictor": "offset",
+              "residual": "bitmap",
+              "scale": "auto",
+              "split": "none",
+              "start": "global",
+              "template": "previous",
+              "threshold": 2
+            },
+            "bytes": 15808,
+            "archive_sha256": "005b9c3058680be49a09c01aca0326c3c530fabada8f97e428f562a0540178f6"
+          }
+        ]
+      },
+      {
+        "input_tokens": 810696,
+        "prompt_sha256": "3536350652ce5f2461959cf1e2d9560177cc31ed1038f7793860dac7eb8e3ab7",
+        "candidates": [
+          {
+            "name": "hybrid-threshold3",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 19,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "sparse",
+              "scale": "auto",
+              "split": "suffix",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 3
+            },
+            "bytes": 10109,
+            "archive_sha256": "71412efff03f272d16a80bb10c0fe5d3506b729936b56200a9e56574b9f55028"
+          },
+          {
+            "name": "hybrid-runs",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 19,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "runs",
+              "scale": "auto",
+              "split": "suffix",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 2
+            },
+            "bytes": 10337,
+            "archive_sha256": "9e30134d9166f04e216505929f32711295418a4d78ee801c395bfff4fae95924"
+          },
+          {
+            "name": "hybrid-prefix-start",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 19,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "sparse",
+              "scale": "auto",
+              "split": "suffix",
+              "start": "prefix",
+              "template": "hybrid",
+              "threshold": 2
+            },
+            "bytes": 10100,
+            "archive_sha256": "6876621c07020269f0c5e8cfc51bf3f74c304eb439408ed932f5e7a288e8984d"
+          }
+        ]
+      }
+    ],
+    "savant-558k": [
+      {
+        "input_tokens": 557872,
+        "prompt_sha256": "d37e76434c76dba02df8c5f6db35b472483e4fd64d8abec34f8c3ae3a500d340",
+        "candidates": [
+          {
+            "name": "hybrid-interval-sparse",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 22,
+              "order": "input",
+              "predictor": "interval",
+              "residual": "sparse",
+              "scale": 30,
+              "split": "none",
+              "start": "template",
+              "template": "hybrid",
+              "threshold": 4
+            },
+            "bytes": 10562,
+            "archive_sha256": "4a3f5b4c0ae51a074c0ef274dbe7029b25d773c2190f55aa8872bcb7f093fedb"
+          },
+          {
+            "name": "exact-interval-bitmap",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": false,
+              "level": 19,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "bitmap",
+              "scale": "auto",
+              "split": "none",
+              "start": "prefix",
+              "template": "exact",
+              "threshold": 2
+            },
+            "bytes": 10097,
+            "archive_sha256": "0884e09f8296d581286bc8b0466e19cb889aa8beac423f4d5f324e83aad163b7"
+          },
+          {
+            "name": "previous-runs-joint",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "input",
+              "predictor": "interval",
+              "residual": "runs",
+              "scale": 30,
+              "split": "suffix",
+              "start": "global",
+              "template": "previous"
+            },
+            "bytes": 9128,
+            "archive_sha256": "775bf0e2f0be7f113fd3fa60c3055be813fcca5fb26b5255e2f1af22183af638"
+          }
+        ]
+      },
+      {
+        "input_tokens": 560214,
+        "prompt_sha256": "cb218c096f454c9e3e6e5744be0861e68a920b0925fa2e04dd0bc6db2c656501",
+        "candidates": [
+          {
+            "name": "prev-runs-joint-suffix",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "input",
+              "predictor": "interval",
+              "residual": "runs",
+              "scale": 30,
+              "split": "suffix",
+              "start": "global",
+              "template": "previous",
+              "threshold": 2
+            },
+            "bytes": 9128,
+            "archive_sha256": "775bf0e2f0be7f113fd3fa60c3055be813fcca5fb26b5255e2f1af22183af638"
+          },
+          {
+            "name": "prev-runs-joint-template-order",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "template",
+              "predictor": "interval",
+              "residual": "runs",
+              "scale": 30,
+              "split": "suffix",
+              "start": "global",
+              "template": "previous",
+              "threshold": 2
+            },
+            "bytes": 8702,
+            "archive_sha256": "70156e6a97e65b77ccd1e83b4905a3373714fdd015b41a7b2d5303f1d6a7b22a"
+          },
+          {
+            "name": "hybrid-runs-joint-t3",
+            "plan": {
+              "backend": "best",
+              "id": "structured",
+              "joint": true,
+              "level": 22,
+              "order": "input",
+              "predictor": "interval",
+              "residual": "runs",
+              "scale": 30,
+              "split": "suffix",
+              "start": "global",
+              "template": "hybrid",
+              "threshold": 3
+            },
+            "bytes": 9962,
+            "archive_sha256": "f4e6c3ef169d80b976057d183320a862d89b3b86b947112ec328edfd7585635d"
+          }
+        ]
+      }
+    ]
+  },
+  "inputs": {
+    "supplemented": {
+      "bytes": 138577692,
+      "sha256": "2a4520e85a9ab792ea0bcb2a4a06c85421e70975165aa59117f172a245514ed9"
+    },
+    "new_ids": {
+      "bytes": 101844392,
+      "sha256": "a062de97d13051b2d71bbdf6d30263b245f9f9c014fd0e8e7c00149ffa813058"
+    }
+  },
+  "expected": {
+    "supplemented": {
+      "savant-4m": {
+        "bytes": 91247,
+        "sha256": "037c019d6c0505c32a80c9bcd6c2b1d81efb86c3e6a7f5c8c9046c368141e955"
+      },
+      "savant-808k": {
+        "bytes": 110837,
+        "sha256": "5c77c86fc7215c847e669707cc1edc1e4105fca4c2bc5328bb081468bbd5d877"
+      },
+      "savant-558k": {
+        "bytes": 86767,
+        "sha256": "9cdb9d8f75f773a24715188632e87fded6c2d1e2c94d03900d15836182725507"
+      },
+      "savant-compact": {
+        "bytes": 237726,
+        "sha256": "c8897ebc0848a6a564d4bc4aace26b2b23128b18a7dff2c3391df0f3756721bd"
+      },
+      "ember-chunked": {
+        "bytes": 138876,
+        "sha256": "f59ec71a2f8c75d75ab6eaee377ca58f2025ce4b5875dae92b3f6a34b0afa40c"
+      },
+      "ember-compact": {
+        "bytes": 370693,
+        "sha256": "7b22c5e9bb7c0164528915025ff1162c53a54f4e9cc1628e74b205632df0dfe9"
+      },
+      "csv-columns+xz9": {
+        "bytes": 849406,
+        "sha256": "7a198fdccdd8c511252a13e710dac727edce6ddb6a72abb95c64e7a5a8721a31"
+      },
+      "xz9": {
+        "bytes": 3921988,
+        "sha256": "de723d8922e5e4968a8820e15c6e23574404f6dca27ea2f660588d4aa4244e1e"
+      },
+      "zstd19": {
+        "bytes": 7388735,
+        "sha256": "93bd4b7a4855c747cf182747b871d69c9d500d5b6c9c0cf2196be5a2a4264bc7"
+      }
+    },
+    "new_ids": {
+      "savant-4m": {
+        "bytes": 79859,
+        "sha256": "564fa759673e5b940bd78ce37b1b747ffb9914473e4179ce12a0d5e0e8b6f096"
+      },
+      "savant-808k": {
+        "bytes": 93150,
+        "sha256": "41158b7f9f6fe8d006aee3ae528f7722d461b99066a3c72d344ad73425c93079"
+      },
+      "savant-558k": {
+        "bytes": 76020,
+        "sha256": "76b0d6ea0d20ab96bf654986e9442f2f110bfa15c641cbc5f6762ac84b0e7b87"
+      },
+      "savant-compact": {
+        "bytes": 191625,
+        "sha256": "05e8c9d821d3949b7b4eaa2f287ae7ec8d9c32a2a62072ed749d2b6e16ebc7d7"
+      },
+      "ember-chunked": {
+        "bytes": 115571,
+        "sha256": "d43f1a3f21991ed4f07eaa84b83f33ce3dba97351c59e7460bba3bcad84c1abe"
+      },
+      "ember-compact": {
+        "bytes": 281098,
+        "sha256": "20c3daf37fe8eee7f9f47a509c2c805cdf26debb7441eab9642d515051a25a22"
+      }
+    }
+  }
+}
