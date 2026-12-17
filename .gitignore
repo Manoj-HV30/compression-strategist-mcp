@@ -9,3 +9,7 @@ build/
 dist/
 *.egg-info/
 .DS_Store
+
+.demo/
+.strategist-demo/
+.obsidian/
