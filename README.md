@@ -4,11 +4,13 @@ I tried Zstd-19 on a 138.6 MB NYC subway timetable. It got the file down to **7.
 
 The timetable has a useful kind of repetition. Two trains can follow the same route ten minutes apart. Every timestamp changes, but the travel time between stops might be identical. A general-purpose compressor can find repeated strings. A timetable codec can store the journey once, then record when each train leaves and where it breaks the pattern.
 
-With **Compression Strategist MCP**, you can point your coding agent at the files you want to compress and ask in plain English.
+I built **Compression Strategist MCP** around [SubQ Savant 1.4](https://subq.ai/introducing-subq-savant). Savant itself designed the trip templates behind the server’s built-in [`savant-xz` recipe](strategist/savant_codec.py).
+
+Point your coding agent at the files you want to compress and ask in plain English.
 
 > Find the smallest lossless archive you can make from `weekday.csv` and `weekend.csv`. Check that I can get both files back exactly, then save the compressor so I can use it again next week.
 
-You don't have to pick a codec or tune compression levels. Your agent can ask [SubQ Savant](https://subq.ai/introducing-subq-savant) what to try. The server tests those strategies locally, restores each archive and picks the **smallest one that reproduces every byte**.
+You don't have to pick a codec or tune compression levels. Your agent can ask Savant what to try. The server tests those strategies locally, restores each archive and picks the **smallest one that reproduces every byte**.
 
 [Try the demo](#quick-start) · [Connect your agent](#connect-an-agent) · [Use Savant](#enable-savant) · [Reproduce the results](#reproduce-the-benchmarks)
 
@@ -72,17 +74,6 @@ The demo creates `weekday.csv` and `weekend.csv`, starts a real MCP session, com
 
 Your client launches the server. Use the demo directory first, then point `--root` at a dedicated directory containing your own data. The server accepts 1–128 explicit relative file paths, up to 8 MiB per file and 16 MiB total. It rejects symlinks, globs and paths outside the root.
 
-### Codex
-
-Run these commands from the repository root after the quick start.
-
-```sh
-codex mcp add compression -- "$PWD/.venv/bin/compression-strategist" --root "$PWD/.demo"
-codex mcp list
-```
-
-### Other MCP clients
-
 For clients that accept an `mcpServers` configuration, replace both absolute paths below. In a client with a setup form, choose **stdio** and enter the same command and arguments.
 
 ```json
@@ -116,14 +107,9 @@ Packing and unpacking require no model calls. Zstandard recipes need the Python 
 
 Remote planning is optional. One remote design call sends all selected files, their relative names, your goal and feedback to SubQ. Review the files first. The request may incur charges. Keep credentials outside the data directory and source control.
 
-Set `SUBQ_API_KEY` in the client environment using your secret manager. Set `COMPRESSION_STRATEGIST_ALLOW_REMOTE=1` there as well. For Codex, add the following inside the existing `[mcp_servers.compression]` table in `~/.codex/config.toml` and restart the client from that environment.
+Use your secret manager to set `SUBQ_API_KEY`. Set `COMPRESSION_STRATEGIST_ALLOW_REMOTE=1` and configure your MCP client to pass both variables to the server process. If your client limits tool calls, allow up to 900 seconds for planning. Restart the client after changing its settings.
 
-```toml
-env_vars = ["SUBQ_API_KEY", "COMPRESSION_STRATEGIST_ALLOW_REMOTE"]
-tool_timeout_sec = 900
-```
-
-Other clients can pass these two environment variables to the server process. Each remote request also requires `allow_remote=true` in the tool call.
+Each remote request also requires `allow_remote=true` in the tool call.
 
 > I authorize one remote design_strategy call with allow_remote=true for weekday.csv and weekend.csv. Ask Savant to suggest strategies based on shared patterns. Benchmark the suggested built-in strategies locally and verify the winner.
 
