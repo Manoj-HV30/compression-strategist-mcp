@@ -1,8 +1,54 @@
 # Compression Strategist MCP
 
-Give your coding agent a batch of files. It can compare lossless compression strategies, verify the restored bytes and export a reusable command-line compressor. The server runs locally over MCP stdio. Optional planning with **SubQ Savant 1.4** lets the model inspect related files together in its 4M-token context window.
+I tried Zstd-19 on a 138.6 MB NYC subway timetable. It got the file down to **7.39 MB**. A compression strategy picked by SubQ Savant 1.4 got it down to **91 KB**. Both restored the exact same file.
 
-[Quick start](#quick-start) · [Connect an agent](#connect-an-agent) · [Enable Savant](#enable-savant) · [Benchmarks](#benchmarks) · [Reproduce](#reproduce-the-benchmarks)
+The timetable has a useful kind of repetition. Two trains can follow the same route ten minutes apart. Every timestamp changes, but the travel time between stops might be identical. A general-purpose compressor can find repeated strings. A timetable codec can store the journey once, then record when each train leaves and where it breaks the pattern.
+
+Finding those patterns by hand is a lot of work for a file you might only compress once. I built **Compression Strategist MCP** for files you keep getting. Your coding agent can ask [SubQ Savant](https://subq.ai/introducing-subq-savant) what to try, measure the options locally and export a compressor for the next batch.
+
+[Try the demo](#quick-start) · [Connect your agent](#connect-an-agent) · [Use Savant](#enable-savant) · [Reproduce the results](#reproduce-the-benchmarks)
+
+## What fits in 4M tokens?
+
+Savant can read an entire small codebase or a collection of rotated logs in **one request**, provided the files fit the context window and the server’s [file limits](#connect-an-agent). That means it can see a log message alongside the code that formats it, or a schema alongside every client generated from it. You can ask which parts repeat across files before deciding how to split them up.
+
+The [MCP planner](strategist/planner.py) sends the selected files together. It asks Savant to point to byte ranges that support each idea, rank the available codecs and explain how to reverse any new transform it proposes. The server can test registered codecs immediately. New algorithms need review and implementation.
+
+For the [MTA subway schedule](https://www.mta.info/developers), the trip IDs in one file connect stop times to routes and service calendars in others. I gave Savant **all seven development files together** in each of two requests. At **3.64 million input tokens per round**, a 1M window would have needed multiple reads or a smaller sample.
+
+1. Savant picked three configurations for a [timetable codec](benchmark/iter_codec.py). The local encoder measured them on 90,924 stop records. The smallest archive was 9,363 bytes.
+2. I sent those measurements back with the same files. Savant tried three more configurations. Its best choice grouped trips by stop pattern and trip ID prefix, storing an exact timing template when it appeared at least 12 times. That brought the archive down to **8,832 bytes**.
+3. I froze that choice and ran it locally on **2,347,246 stop records**. The resulting archive was **91,247 bytes**. The 138.6 MB evaluation file never went through the model.
+
+## What does it cost to reuse a plan?
+
+Say you publish a fresh timetable every morning. You can pay Savant to help pick a strategy once, then run the [exported codec](#reuse-the-exported-codec) on tomorrow's files. It builds the dictionaries it needs from each new batch. **Packing and restoring files make zero model calls.**
+
+The two Savant calls in the 4M experiment used 7,286,180 input tokens and 6,173 output tokens. At [SubQ's published rates](https://subq.ai/introducing-subq-savant), that works out to **about $0.73 in model costs**. Reuse that plan for 365 daily batches and the planning cost averages **0.2 cents per batch**.
+
+Downloads are where the savings add up. The full timetable saved 7.30 MB per download over Zstd-19. At an illustrative $0.08 per GB, that's $5.84 saved over 10,000 downloads, before CPU, engineering and decoder distribution costs.
+
+I'd try this on recurring transit feeds, telemetry exports or generated client libraries. Check the next few batches against your usual compressor. If the schema changes or the savings disappear, that's when I'd ask Savant to take another look.
+
+## Benchmarks
+
+These charts come from the offline NYC timetable experiment. The MCP server ships a simpler `savant-xz` recipe. The [benchmark runner](benchmark/) uses the specialized codec and checks every restored byte against the original.
+
+![Full NYC schedule compression ratios. Savant 4M plan 1,519×, CSV columns with XZ 163.1×, XZ-9 35.3× and Zstd-19 18.8×.](media/01-compression.png)
+
+### Full context vs. the original 808K sample
+
+The 4M plan produced an archive **17.7% smaller** than the first 1M-budget Savant run and **34.3% smaller** than Ember's six-chunk design. A later run with a different sample did better on both files. The [full replay](#reproduce-the-benchmarks) includes that run.
+
+![Savant and Ember on the full timetable. The 4M plan produced 91,247 bytes, the 808K sample 110,837 and chunked Ember 138,876.](media/02-supplemented.png)
+
+### Does the plan work on new trips?
+
+I filtered out every trip ID in the original base schedule. That left 59,663 IDs and 101.8 MB of records. The same 4M plan compressed them to **79,859 bytes** without another design call.
+
+![Results on new trip IDs. The full Savant plan produced 79,859 bytes, the original 808K sample 93,150 and chunked Ember 115,571.](media/03-new-trips.png)
+
+The compact and chunked designs used earlier codec implementations. The [benchmark manifest](benchmark/manifest.json) records the exact file hashes, candidate settings and archive sizes.
 
 ## Quick start
 
@@ -89,38 +135,6 @@ Each design call sends the entire selection in one prompt. The server rejects pr
 | `estimate_savings` | Compare storage and compute costs under your assumptions |
 | `export_codec` | Save a verified codec, manifest and sample archive in a new directory |
 
-## Benchmarks
-
-**NYC subway timetable · 138,577,692 bytes → 91,247 bytes · 1,519× lossless compression**
-
-These measurements come from a separate offline timetable experiment. The MCP server ships a smaller `savant-xz` recipe. The large-file experiment used a specialized codec outside the server’s file size limits.
-
-Savant read seven development files in each of two 3.64M-token planning rounds. It proposed three configurations, received their measured sizes and proposed three more. The smallest verified development archive set the plan for both evaluations. Local software compressed the files and restored every byte.
-
-### Conventional compressors on the full timetable
-
-| Strategy | Archive bytes | Compression ratio |
-|---|---:|---:|
-| Savant 1.4 4M plan | 91,247 | 1,518.7× |
-| CSV columns + XZ | 849,406 | 163.1× |
-| XZ-9 | 3,921,988 | 35.3× |
-| Zstd-19 | 7,388,735 | 18.8× |
-
-### Savant and Ember timetable strategies
-
-Both columns show archive bytes. The full timetable contains 2,347,246 stop records. The second column of results covers a 101,844,392-byte subset with 59,663 trip IDs absent from the base schedule.
-
-| Planning strategy | Full timetable | New trip IDs |
-|---|---:|---:|
-| Savant 1.4 · 4M window | 91,247 | 79,859 |
-| Savant 1.4 · 1M window, 808K input | 110,837 | 93,150 |
-| Savant 1.4 · 1M window, 558K input | 86,767 | 76,020 |
-| Savant 1.4 · earlier compact design | 237,726 | 191,625 |
-| Ember 1.1 · compact design | 370,693 | 281,098 |
-| Ember 1.1 · six chunks and synthesis | 138,876 | 115,571 |
-
-The 4M plan produced a 17.7% smaller full archive than the 808K run and a 34.3% smaller one than Ember's chunked design. The 558K run produced the smallest archive in this table. The compact and chunked designs used earlier codec implementations.
-
 ## Reproduce the benchmarks
 
 Run from the repository root on Linux or macOS with Python 3.11+. The replay uses the recorded plans and local encoders. It requires no MCP client, API key or live model requests.
@@ -138,7 +152,7 @@ python3 -m venv .venv
 
 If you already have both pinned feed ZIPs, use `--data /path/to/folder` instead of extracting the companion ZIP. The runner rebuilds the development table from routes 4, 5, 6 and 6X, measures all six saved Savant plans and selects the smallest verified archive. Expect **8,832 bytes** on development, **91,247 bytes** on the supplemented feed and **79,859 bytes** for trips absent from the base feed.
 
-For **all rows in both tables**, install the `xz`, `zstd` and `brotli` command-line programs. On Debian or Ubuntu use `sudo apt install xz-utils zstd brotli`. On macOS use `brew install xz zstd brotli`.
+For **all three charts**, install the `xz`, `zstd` and `brotli` command-line programs. On Debian or Ubuntu use `sudo apt install xz-utils zstd brotli`. On macOS use `brew install xz zstd brotli`.
 
 ```sh
 .venv/bin/python -m benchmark --all --output .benchmark/all.json
@@ -158,4 +172,3 @@ The earlier compact Savant recipe replays the structured mode selected on both s
 ```
 
 The tests run offline with simulated provider responses.
-# compression-strategist-mcp
